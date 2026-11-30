@@ -26,8 +26,10 @@ jobs:
       - name: Setup | Checkout
         uses: actions/checkout@v3
 
+      # Pinned: picky-asn1-x509 0.12 (via tss-esapi) does not compile on
+      # newer compilers.
       - name: Setup | Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.86.0
         with:
           components: clippy, rustfmt
 
