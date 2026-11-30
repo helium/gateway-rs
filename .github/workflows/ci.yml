@@ -127,7 +127,13 @@ jobs:
     # Ensure we don't publish images until we pass clippy.
     needs: [hygiene]
     runs-on: ubuntu-22.04
-    # Only run Quay.io uploads from the main repository
+    permissions:
+      # cancel-workflow-action
+      actions: write
+      contents: read
+      # push to ghcr.io
+      packages: write
+    # Only run image uploads from the main repository
     if: |
       github.repository == 'helium/gateway-rs' && 
       (github.event_name != 'pull_request' || 
@@ -148,12 +154,12 @@ jobs:
         with:
           platforms: linux/amd64,linux/arm64
 
-      - name: Setup | Quay.io
+      - name: Setup | GHCR
         uses: docker/login-action@v2
         with:
-          registry: quay.io
-          username: ${{ secrets.QUAY_MINER_USER }}
-          password: ${{ secrets.QUAY_MINER_UPLOAD_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup | Image Tag
         if: github.event_name == 'pull_request'
@@ -163,7 +169,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: echo "image_tag=$(git describe)" >> $GITHUB_ENV
 
-      # We publish all builds to the test-images repo.
+      # We publish all builds, tagged by PR or git describe.
       - name: Build | Test Image
         uses: docker/build-push-action@v3
         env:
@@ -173,12 +179,14 @@ jobs:
         with:
           push: true
           platforms: linux/amd64,linux/arm64
-          labels: VERSION=${{ env.image_tag }}
-          tags: quay.io/team-helium/test-images:gateway-${{ env.image_tag }}
+          labels: |
+            VERSION=${{ env.image_tag }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          tags: ghcr.io/helium/gateway-rs:${{ env.image_tag }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # Publish to miner quay-repo on release only.
+      # Publish the version and latest tags on release only.
       - name: Build | Release Image
         if: startsWith(github.ref, 'refs/tags')
         uses: docker/build-push-action@v3
@@ -189,9 +197,11 @@ jobs:
         with:
           push: true
           platforms: linux/amd64,linux/arm64
-          labels: VERSION=${{ github.ref_name }}
+          labels: |
+            VERSION=${{ github.ref_name }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
           tags: |
-            quay.io/team-helium/miner:gateway-${{ github.ref_name }}
-            quay.io/team-helium/miner:gateway-latest
+            ghcr.io/helium/gateway-rs:${{ github.ref_name }}
+            ghcr.io/helium/gateway-rs:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
