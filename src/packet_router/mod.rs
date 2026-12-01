@@ -1,3 +1,6 @@
+use crate::proto::services::router::{
+    envelope_down_v1, PacketRouterPacketDownV1, PacketRouterPacketUpV1, PacketRouterSessionOfferV1,
+};
 use crate::{
     gateway,
     message_cache::{CacheMessage, MessageCache},
@@ -5,9 +8,6 @@ use crate::{
     sync, Base64, PacketUp, PublicKey, Result, Settings,
 };
 use futures::TryFutureExt;
-use helium_proto::services::router::{
-    envelope_down_v1, PacketRouterPacketDownV1, PacketRouterPacketUpV1, PacketRouterSessionOfferV1,
-};
 use serde::Serialize;
 use std::{ops::Deref, time::Instant as StdInstant};
 use tokio::time::Duration;
@@ -27,8 +27,8 @@ pub enum Message {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct RouterStatus {
-    #[serde(with = "http_serde::uri")]
-    pub uri: http::Uri,
+    #[serde(with = "crate::proto::http_serde::uri")]
+    pub uri: crate::proto::http::Uri,
     pub connected: bool,
     pub session_key: Option<PublicKey>,
 }

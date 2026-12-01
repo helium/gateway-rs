@@ -57,10 +57,17 @@ jobs:
           - armv5te-unknown-linux-musleabi
           - armv7-unknown-linux-musleabihf
           - aarch64-unknown-linux-musl
-          - mips-unknown-linux-musl
-          - mipsel-unknown-linux-musl
           - x86_64-unknown-debian-gnu
           - x86_64-tpm-debian-gnu
+          - mips-unknown-linux-musl
+          - mipsel-unknown-linux-musl
+        include:
+          # MIPS targets require Rust 1.72.1 and use mips-build/ directory
+          # with isolated Cargo.lock for compatible dependencies
+          - target: mips-unknown-linux-musl
+            toolchain: "1.72.1"
+          - target: mipsel-unknown-linux-musl
+            toolchain: "1.72.1"
 
     steps:
       - name: Setup | Cancel Previous Runs
@@ -72,7 +79,9 @@ jobs:
         uses: actions/checkout@v3
 
       - name: Setup | Rust
-        uses: dtolnay/rust-toolchain@1.72.1
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.toolchain || 'stable' }}
 
       - name: Setup | Tools
         uses: davidB/rust-cargo-make@v1

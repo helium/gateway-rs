@@ -1,4 +1,8 @@
 //! This module provides proof-of-coverage (PoC) beaconing support.
+use crate::proto::{
+    beacon,
+    services::poc_lora::{self, lora_stream_response_v1},
+};
 use crate::{
     gateway::{self, BeaconResp},
     message_cache::MessageCache,
@@ -7,9 +11,8 @@ use crate::{
     settings::Settings,
     sync, Base64, DecodeError, PacketUp, PublicKey, RegionParams, Result,
 };
+use crate::proto::http::Uri;
 use futures::TryFutureExt;
-use helium_proto::services::poc_lora::{self, lora_stream_response_v1};
-use http::Uri;
 use std::sync::Arc;
 use std::time::Instant;
 use time::{Duration, OffsetDateTime};

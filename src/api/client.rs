@@ -1,15 +1,16 @@
 use super::{AddGatewayReq, GatewayStakingMode, PubkeyReq, RegionReq, RouterReq};
+use crate::proto::{
+    services::local::Client,
+    transport::{Channel, Endpoint},
+    BlockchainTxn, BlockchainTxnAddGatewayV1, Message, Txn,
+};
 use crate::{
     error::{DecodeError, Error},
     packet_router::RouterStatus,
     settings::{ListenAddress, StakingMode},
     PublicKey, Region, Result,
 };
-use helium_proto::{
-    services::local::Client, BlockchainTxn, BlockchainTxnAddGatewayV1, Message, Txn,
-};
 use std::convert::TryFrom;
-use tonic::transport::{Channel, Endpoint};
 
 pub struct LocalClient {
     client: Client<Channel>,
@@ -17,7 +18,7 @@ pub struct LocalClient {
 
 impl LocalClient {
     pub async fn new(address: &ListenAddress) -> Result<Self> {
-        let uri = http::Uri::try_from(address)?;
+        let uri = crate::proto::http::Uri::try_from(address)?;
         let endpoint = Endpoint::from_shared(uri.to_string()).unwrap();
         let client = Client::connect(endpoint)
             .await
@@ -59,7 +60,7 @@ impl LocalClient {
             .await?;
 
         let encoded = response.into_inner().add_gateway_txn;
-        let envelope = BlockchainTxn::decode(encoded.as_ref())?;
+        let envelope = BlockchainTxn::decode(encoded.as_ref()).map_err(DecodeError::from)?;
         match envelope.txn {
             Some(Txn::AddGateway(txn)) => Ok(txn),
             _ => Err(DecodeError::invalid_envelope()),

@@ -1,10 +1,10 @@
+use crate::proto::transport::{Channel, Endpoint};
 use crate::{
     service::{CONNECT_TIMEOUT, RPC_TIMEOUT},
     Error, Keypair, PublicKey, Result, Sign,
 };
+use crate::proto::http::Uri;
 use futures::TryFutureExt;
-use helium_proto::services::{Channel, Endpoint};
-use http::Uri;
 use std::sync::Arc;
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
@@ -31,10 +31,10 @@ pub struct ConduitService<U, D, C: ConduitClient<U, D>> {
 #[derive(Debug)]
 struct Conduit<U, D> {
     tx: mpsc::Sender<U>,
-    rx: tonic::Streaming<D>,
+    rx: crate::proto::tonic::Streaming<D>,
 }
 
-#[tonic::async_trait]
+#[crate::proto::tonic::async_trait]
 pub trait ConduitClient<U, D> {
     async fn init(
         &mut self,
@@ -42,7 +42,7 @@ pub trait ConduitClient<U, D> {
         tx: mpsc::Sender<U>,
         client_rx: ReceiverStream<U>,
         keypair: Arc<Keypair>,
-    ) -> Result<tonic::Streaming<D>>;
+    ) -> Result<crate::proto::tonic::Streaming<D>>;
 
     async fn mk_session_init(
         &self,
@@ -58,7 +58,8 @@ impl<U, D> Conduit<U, D> {
         client: &mut C,
         keypair: Arc<Keypair>,
     ) -> Result<Self> {
-        let endpoint = Endpoint::from(uri)
+        let endpoint = Endpoint::try_from(uri.to_string())
+            .expect("valid uri")
             .timeout(RPC_TIMEOUT)
             .connect_timeout(CONNECT_TIMEOUT)
             .tcp_keepalive(Some(TCP_KEEP_ALIVE_DURATION))
